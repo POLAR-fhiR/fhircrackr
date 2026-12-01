@@ -18,6 +18,41 @@ testthat::test_that(
 )
 
 
+testthat::test_that("fhir_cast finds indices after the first row", {
+	brackets <- c("[", "]")
+	sep <- ":::"
+	bundle <- fhir_bundle_xml(xml2::read_xml('
+		<Bundle xmlns="http://hl7.org/fhir">
+			<type value="searchset"/>
+			<entry><resource><Patient><id value="p1"/></Patient></resource></entry>
+			<entry>
+				<resource>
+					<Patient>
+						<id value="p2"/>
+						<name><given value="Jane"/><given value="June"/></name>
+					</Patient>
+				</resource>
+			</entry>
+		</Bundle>
+	'))
+	bundles <- fhir_bundle_list(list(bundle))
+	cols <- c("name.given" = "name/given")
+	compact <- fhir_crack(bundles, fhir_table_description(
+		"Patient", cols = cols, brackets = brackets, sep = sep
+	), verbose = 0)
+	wide <- fhir_crack(bundles, fhir_table_description(
+		"Patient", cols = cols, brackets = brackets, format = "wide"
+	), verbose = 0)
+
+	expect_equal(fhir_cast(compact, brackets, sep, verbose = 0), wide)
+	expect_error(
+		fhir_cast(compact, c("<", ">"), sep, verbose = 0),
+		"Cannot find ids with the specified brackets in the table.",
+		fixed = TRUE
+	)
+})
+
+
 testthat::test_that(
 	"fhir_cast and crack to wide are identical",{
 		#real data

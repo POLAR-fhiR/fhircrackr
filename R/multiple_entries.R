@@ -63,7 +63,12 @@ fhir_cast <- function(
 	ket_ <- esc(brackets[2])
 	regexpr_ids <- stringr::str_c(bra_, "([0-9]+(\\.[0-9]+)*)", ket_, "(.*$)")
 
-	if (!any(grepl(regexpr_ids, indexed_df[1, ]))) {
+	has_ids <- vapply(
+		indexed_df,
+		function(column) any(grepl(regexpr_ids, column)),
+		logical(1)
+	)
+	if (!any(has_ids)) {
 		stop("Cannot find ids with the specified brackets in the table.")
 	}
 
